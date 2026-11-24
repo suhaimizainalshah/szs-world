@@ -1,0 +1,12 @@
+{
+  "name": "szs-world",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SZS's World: an interactive travel map, with a map maker that reads pasted lists and meeting chats, and an optional save-to-file server",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

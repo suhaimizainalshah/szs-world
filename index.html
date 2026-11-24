@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ycbVK5WFzbIYltHz/Myhjy9cdnzFMxh8WjjBJmBx6/I=' 'sha256-gULOkTxj5QRAQ0PYXrRqF2t+TAmZj+5ptpYpLUfeUBU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#c47c28">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SZS's World — Places I've Been</title>
+  <meta name="description" content="An interactive map of everywhere Suhaimi Zainal Shah has travelled, worked, studied, and volunteered." />
+  
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20261028d" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo-mark">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <ellipse cx="18" cy="18" rx="7" ry="16" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <path d="M2 18 Q10 14 18 18 Q26 22 34 18" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <path d="M4 11 Q11 9 18 11 Q25 13 32 11" stroke="currentColor" stroke-width="1" fill="none" opacity="0.5"/>
+          <path d="M4 25 Q11 27 18 25 Q25 23 32 25" stroke="currentColor" stroke-width="1" fill="none" opacity="0.5"/>
+        </svg>
+        <span class="logo-text">SZS's World</span>
+      </div>
+      <div class="header-actions">
+        <div class="stats-pill">
+          <strong id="country-count">60</strong> countries visited
+        </div>
+        <button class="btn-outline" id="btn-generate">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Your Map
+        </button>
+
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="hero-eyebrow"><span id="hero-count">60</span> countries &amp; counting</p>
+      <h1 class="hero-title">The World, <em>So Far</em></h1>
+      <p class="hero-sub">Hover any highlighted country to explore. Pinned markers show where I have lived, worked, studied, or volunteered.</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch swatch--visited"></span><span>Visited</span></div>
+      <div class="legend-item"><span class="swatch swatch--work"></span><span>Worked / Studied / Volunteered</span></div>
+      <div class="legend-item"><span class="swatch swatch--unvisited"></span><span>Not yet</span></div>
+      <div class="legend-item"><span class="city-dot-legend"></span><span>City marker</span></div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <main class="map-section">
+    <div class="map-wrap" id="map-wrap">
+      <div id="map-container"></div>
+      <button class="names-toggle" id="names-toggle" type="button" aria-pressed="false" title="Hover any country to see its name">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+        <span>All names</span>
+      </button>
+      <div class="zoom-controls" role="group" aria-label="Map zoom">
+        <button class="zoom-btn" id="zoom-in" type="button" aria-label="Zoom in">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="zoom-btn" id="zoom-out" type="button" aria-label="Zoom out" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button class="zoom-btn" id="zoom-reset" type="button" aria-label="Reset zoom" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+      </div>
+      <div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true">
+        <div class="tooltip-flag" id="tooltip-flag"></div>
+        <div class="tooltip-body">
+          <p class="tooltip-name" id="tooltip-name"></p>
+          <p class="tooltip-status" id="tooltip-status"></p>
+          <p class="tooltip-cities" id="tooltip-cities"></p>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile-only Your Map CTA -->
+    <div class="mobile-map-cta">
+      <button class="btn-mobile-gen" id="btn-generate-mobile">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3M12 3v3m0 12v3"/></svg>
+        Generate Your Map &amp; Download
+      </button>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-label">
+        <span>World coverage (of 195 countries)</span>
+        <span id="pct-label">~29%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- COUNTRY LIST -->
+  <section class="country-list-section">
+    <div class="section-inner">
+      <h2 class="section-heading">All Destinations</h2>
+      <div class="region-grid" id="region-grid"></div>
+    </div>
+  </section>
+
+  <!-- NOTES -->
+  <section class="notes-section">
+    <div class="section-inner">
+      <h3 class="notes-heading">Notes &amp; Special Territories</h3>
+      <div class="notes-grid">
+        <div class="note-item"><span class="note-flag">🏴󠁧󠁢󠁳󠁣󠁴󠁿</span><span><strong>Scotland</strong> — counted within United Kingdom on the map</span></div>
+        <div class="note-item"><span class="note-flag">🏴󠁧󠁢󠁷󠁬󠁳󠁿</span><span><strong>Wales</strong> — counted within United Kingdom on the map</span></div>
+        <div class="note-item"><span class="note-flag">📍</span><span><strong>Small states</strong> — Andorra, Monaco, Vatican City, Malta, Liechtenstein and Hong Kong are too small for this map's outlines, so they appear as dots</span></div>
+        <div class="note-item"><span class="note-flag">🇮🇲</span><span><strong>Isle of Man</strong> — Crown dependency, shown as a dot (too small for the map outline)</span></div>
+        <div class="note-item"><span class="note-flag">🇨🇾</span><span><strong>TRNC</strong> — visited but not internationally recognised; shown within Cyprus</span></div>
+        <div class="note-item"><span class="note-flag">🇰🇷</span><span><strong>DMZ Border</strong> — visited the South Korea–North Korea Demilitarised Zone</span></div>
+        <div class="note-item"><span class="note-flag">🏔️</span><span><strong>Kashmir</strong> — visited; a region disputed between India and Pakistan, so it has no outline of its own and is counted within India on the map</span></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ===================== CONFIG EDITOR ===================== -->
+  <section class="config-section" id="config-section">
+    <div class="section-inner">
+      <details class="config-details" id="config-details">
+        <summary class="config-summary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit my countries
+        </summary>
+        <div class="config-body">
+          <p class="config-hint">One country per line: <code>Spain</code>, <code>Switzerland | work</code> or <code>Switzerland | work | Volunteered — Geneva</code>. The map, counts and list update as you type. Use <code>work</code> for places you studied, worked or volunteered; anything else shows as visited. Start a line with <code>#</code> to ignore it.</p>
+          <textarea class="config-textarea" id="config-textarea" spellcheck="false" autocomplete="off" aria-describedby="config-status"></textarea>
+          <div class="config-actions">
+            <span class="config-status" id="config-status" role="status" aria-live="polite"></span>
+            <button class="btn-primary config-apply-btn" id="config-apply" type="button">Save now</button>
+          </div>
+          <div class="config-tools">
+            <span class="config-source" id="config-source"></span>
+            <label class="config-pass" id="config-pass-wrap" hidden>
+              <span>Edit passcode</span>
+              <input type="password" id="config-pass" autocomplete="off" spellcheck="false" />
+            </label>
+            <button class="btn-ghost-sm" id="config-export" type="button">Export JSON</button>
+            <button class="btn-ghost-sm" id="config-reset" type="button">Reset to published list</button>
+          </div>
+          <p class="config-hint">Names match flexibly ("UK" → United Kingdom, "Wales" counts within the United Kingdom). Names that aren't recognised are listed above and aren't saved until you fix them.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>Made with wanderlust · <span id="year"></span> · Suhaimi Zainal Shah</p>
+  </footer>
+
+  <!-- ===================== GENERATE MAP MODAL ===================== -->
+  <div class="modal-backdrop" id="gen-backdrop" aria-hidden="true"></div>
+  <div class="modal" id="gen-modal" role="dialog" aria-modal="true" aria-label="Generate your own map" aria-hidden="true">
+    <div class="modal-header">
+      <h2 class="modal-title">Generate Your Own Map</h2>
+      <button class="panel-close" id="gen-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="gen-body">
+      <!-- LEFT: picker -->
+      <div class="gen-left">
+        <div class="gen-tabs" id="gen-tabs" role="tablist" aria-label="How to choose places">
+          <button class="gen-tab" id="gen-tab-tick" role="tab" aria-selected="true" aria-controls="gen-tick-panel" type="button">Tick countries</button>
+          <button class="gen-tab" id="gen-tab-paste" role="tab" aria-selected="false" aria-controls="gen-paste-panel" type="button">Paste a list</button>
+        </div>
+        <div class="gen-paste-panel" id="gen-paste-panel" role="tabpanel" aria-labelledby="gen-tab-paste" hidden>
+          <label class="gen-name-label" for="gen-paste">Paste places, or a meeting chat</label>
+          <textarea class="gen-paste" id="gen-paste" rows="7" spellcheck="false" placeholder="Lagos, Nigeria&#10;Kuala Lumpur&#10;From Priya to Everyone: Hello from Mumbai!&#10;I’m Singaporean, based in Doha"></textarea>
+          <p class="gp-hint">Countries, cities, nationalities and many languages work. In a Zoom, Teams or Meet chat, senders’ names are skipped. Press Ctrl+Enter to find.</p>
+          <div class="gen-row-actions"><button class="btn-download" id="gen-find" type="button">Find places</button>
+            <label class="gp-check"><input type="checkbox" id="gen-shade"> Shade by how many people</label></div>
+          <div class="gen-results" id="gen-results" aria-live="polite"></div>
+          <div class="gen-row-actions"><button class="btn-download" id="gen-apply" type="button" hidden>Add to my map</button><button class="btn-ghost-sm" id="gen-replace" type="button" hidden>Replace my selection</button></div>
+        </div>
+        <div id="gen-tick-panel" role="tabpanel" aria-labelledby="gen-tab-tick">
+        <div class="gen-controls">
+          <div class="panel-search-wrap" style="padding:0 0 var(--space-2)">
+            <svg class="panel-search-icon" style="left:12px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input class="panel-search" id="gen-search" type="text" placeholder="Search countries…" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="gen-stats-row">
+            <span class="gen-count-label"><strong id="gen-selected-count">0</strong> selected</span>
+            <div class="gen-row-actions">
+              <button class="btn-ghost-sm" id="gen-reset" type="button" title="Go back to the countries on my map">Reset to my map</button>
+              <button class="btn-ghost-sm" id="gen-clear-all" type="button" title="Untick every country">Clear all</button>
+            </div>
+          </div>
+        </div>
+        <div class="gen-alpha-bar" id="gen-alpha-bar"></div>
+        <div class="gen-list" id="gen-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: preview -->
+      <div class="gen-right">
+        <label class="gen-name" for="gen-name">
+          <span class="gen-name-label">Name on your map</span>
+          <input class="gen-name-input" id="gen-name" type="text" maxlength="24" value="SZS" placeholder="Your name" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="gen-title-preview" id="gen-title-preview" aria-live="polite">SZS's Map</div>
+        <div class="gen-preview-label">Live preview</div>
+        <div class="gen-map-wrap">
+          <canvas id="gen-canvas"></canvas>
+        </div>
+
+        <div class="gen-actions">
+          <div class="gen-dl-row">
+            <button class="btn-download" id="gen-download" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              PNG image
+            </button>
+            <button class="btn-download btn-download--alt" id="gen-download-pdf" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              PDF
+            </button>
+          </div>
+          <div class="gen-dl-row gen-keep-row">
+            <button class="btn-ghost-sm" id="gen-save-file" type="button" title="A small file you can open here later to keep editing">Map file</button>
+            <button class="btn-ghost-sm" id="gen-share" type="button" title="A link that opens this map on the website">Copy share link</button>
+            <button class="btn-ghost-sm" id="gen-open" type="button" title="Open a PNG or map file saved from here">Open a saved map</button>
+            <input type="file" id="gen-open-in" accept=".png,.json,image/png,application/json" hidden>
+          </div>
+          <p class="gp-hint">PNGs saved here can be opened again to keep editing, and so can map files. You can also drop one onto this window.</p>
+          <p class="gp-status" id="gen-paste-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// Complete world country list (ISO3 → name + flag)
+const ALL_COUNTRIES = {
+  AFG: { name: 'Afghanistan', flag: '🇦🇫' },
+  ALB: { name: 'Albania', flag: '🇦🇱' },
+  DZA: { name: 'Algeria', flag: '🇩🇿' },
+  AND: { name: 'Andorra', flag: '🇦🇩' },
+  AGO: { name: 'Angola', flag: '🇦🇴' },
+  ATG: { name: 'Antigua & Barbuda', flag: '🇦🇬' },
+  ARG: { name: 'Argentina', flag: '🇦🇷' },
+  ARM: { name: 'Armenia', flag: '🇦🇲' },
+  AUS: { name: 'Australia', flag: '🇦🇺' },
+  AUT: { name: 'Austria', flag: '🇦🇹' },
+  AZE: { name: 'Azerbaijan', flag: '🇦🇿' },
+  BHS: { name: 'Bahamas', flag: '🇧🇸' },
+  BHR: { name: 'Bahrain', flag: '🇧🇭' },
+  BGD: { name: 'Bangladesh', flag: '🇧🇩' },
+  BRB: { name: 'Barbados', flag: '🇧🇧' },
+  BLR: { name: 'Belarus', flag: '🇧🇾' },
+  BEL: { name: 'Belgium', flag: '🇧🇪' },
+  BLZ: { name: 'Belize', flag: '🇧🇿' },
+  BEN: { name: 'Benin', flag: '🇧🇯' },
+  BTN: { name: 'Bhutan', flag: '🇧🇹' },
+  BOL: { name: 'Bolivia', flag: '🇧🇴' },
+  BIH: { name: 'Bosnia & Herzegovina', flag: '🇧🇦' },
+  BWA: { name: 'Botswana', flag: '🇧🇼' },
+  BRA: { name: 'Brazil', flag: '🇧🇷' },
+  BRN: { name: 'Brunei', flag: '🇧🇳' },
+  BGR: { name: 'Bulgaria', flag: '🇧🇬' },
+  BFA: { name: 'Burkina Faso', flag: '🇧🇫' },
+  BDI: { name: 'Burundi', flag: '🇧🇮' },
+  CPV: { name: 'Cabo Verde', flag: '🇨🇻' },
+  KHM: { name: 'Cambodia', flag: '🇰🇭' },
+  CMR: { name: 'Cameroon', flag: '🇨🇲' },
+  CAN: { name: 'Canada', flag: '🇨🇦' },
+  CAF: { name: 'Central African Republic', flag: '🇨🇫' },
+  TCD: { name: 'Chad', flag: '🇹🇩' },
+  CHL: { name: 'Chile', flag: '🇨🇱' },
+  CHN: { name: 'China', flag: '🇨🇳' },
+  COL: { name: 'Colombia', flag: '🇨🇴' },
+  COM: { name: 'Comoros', flag: '🇰🇲' },
+  COG: { name: 'Congo', flag: '🇨🇬' },
+  COD: { name: 'Congo (DRC)', flag: '🇨🇩' },
+  CRI: { name: 'Costa Rica', flag: '🇨🇷' },
+  HRV: { name: 'Croatia', flag: '🇭🇷' },
+  CUB: { name: 'Cuba', flag: '🇨🇺' },
+  CYP: { name: 'Cyprus', flag: '🇨🇾' },
+  CZE: { name: 'Czechia', flag: '🇨🇿' },
+  DNK: { name: 'Denmark', flag: '🇩🇰' },
+  DJI: { name: 'Djibouti', flag: '🇩🇯' },
+  DMA: { name: 'Dominica', flag: '🇩🇲' },
+  DOM: { name: 'Dominican Republic', flag: '🇩🇴' },
+  ECU: { name: 'Ecuador', flag: '🇪🇨' },
+  EGY: { name: 'Egypt', flag: '🇪🇬' },
+  SLV: { name: 'El Salvador', flag: '🇸🇻' },
+  GNQ: { name: 'Equatorial Guinea', flag: '🇬🇶' },
+  ERI: { name: 'Eritrea', flag: '🇪🇷' },
+  EST: { name: 'Estonia', flag: '🇪🇪' },
+  SWZ: { name: 'Eswatini', flag: '🇸🇿' },
+  ETH: { name: 'Ethiopia', flag: '🇪🇹' },
+  FJI: { name: 'Fiji', flag: '🇫🇯' },
+  FIN: { name: 'Finland', flag: '🇫🇮' },
+  FRA: { name: 'France', flag: '🇫🇷' },
+  GAB: { name: 'Gabon', flag: '🇬🇦' },
+  GMB: { name: 'Gambia', flag: '🇬🇲' },
+  GEO: { name: 'Georgia', flag: '🇬🇪' },
+  DEU: { name: 'Germany', flag: '🇩🇪' },
+  GHA: { name: 'Ghana', flag: '🇬🇭' },
+  GRC: { name: 'Greece', flag: '🇬🇷' },
+  GRD: { name: 'Grenada', flag: '🇬🇩' },
+  GTM: { name: 'Guatemala', flag: '🇬🇹' },
+  GIN: { name: 'Guinea', flag: '🇬🇳' },
+  GNB: { name: 'Guinea-Bissau', flag: '🇬🇼' },
+  GUY: { name: 'Guyana', flag: '🇬🇾' },
+  HTI: { name: 'Haiti', flag: '🇭🇹' },
+  HND: { name: 'Honduras', flag: '🇭🇳' },
+  HKG: { name: 'Hong Kong', flag: '🇭🇰' },
+  HUN: { name: 'Hungary', flag: '🇭🇺' },
+  ISL: { name: 'Iceland', flag: '🇮🇸' },
+  IND: { name: 'India', flag: '🇮🇳' },
+  IDN: { name: 'Indonesia', flag: '🇮🇩' },
+  IRN: { name: 'Iran', flag: '🇮🇷' },
+  IRQ: { name: 'Iraq', flag: '🇮🇶' },
+  IRL: { name: 'Ireland', flag: '🇮🇪' },
+  ISR: { name: 'Palestine', flag: '🇵🇸' },
+  ITA: { name: 'Italy', flag: '🇮🇹' },
+  JAM: { name: 'Jamaica', flag: '🇯🇲' },
+  JPN: { name: 'Japan', flag: '🇯🇵' },
+  JOR: { name: 'Jordan', flag: '🇯🇴' },
+  KAZ: { name: 'Kazakhstan', flag: '🇰🇿' },
+  KEN: { name: 'Kenya', flag: '🇰🇪' },
+  KIR: { name: 'Kiribati', flag: '🇰🇮' },
+  XKX: { name: 'Kosovo', flag: '🇽🇰' },
+  KWT: { name: 'Kuwait', flag: '🇰🇼' },
+  KGZ: { name: 'Kyrgyzstan', flag: '🇰🇬' },
+  LAO: { name: 'Laos', flag: '🇱🇦' },
+  LVA: { name: 'Latvia', flag: '🇱🇻' },
+  LBN: { name: 'Lebanon', flag: '🇱🇧' },
+  LSO: { name: 'Lesotho', flag: '🇱🇸' },
+  LBR: { name: 'Liberia', flag: '🇱🇷' },
+  LBY: { name: 'Libya', flag: '🇱🇾' },
+  LIE: { name: 'Liechtenstein', flag: '🇱🇮' },
+  LTU: { name: 'Lithuania', flag: '🇱🇹' },
+  LUX: { name: 'Luxembourg', flag: '🇱🇺' },
+  MDG: { name: 'Madagascar', flag: '🇲🇬' },
+  MWI: { name: 'Malawi', flag: '🇲🇼' },
+  MYS: { name: 'Malaysia', flag: '🇲🇾' },
+  MDV: { name: 'Maldives', flag: '🇲🇻' },
+  MLI: { name: 'Mali', flag: '🇲🇱' },
+  MLT: { name: 'Malta', flag: '🇲🇹' },
+  MHL: { name: 'Marshall Islands', flag: '🇲🇭' },
+  MRT: { name: 'Mauritania', flag: '🇲🇷' },
+  MUS: { name: 'Mauritius', flag: '🇲🇺' },
+  MEX: { name: 'Mexico', flag: '🇲🇽' },
+  FSM: { name: 'Micronesia', flag: '🇫🇲' },
+  MDA: { name: 'Moldova', flag: '🇲🇩' },
+  MCO: { name: 'Monaco', flag: '🇲🇨' },
+  MNG: { name: 'Mongolia', flag: '🇲🇳' },
+  MNE: { name: 'Montenegro', flag: '🇲🇪' },
+  MAR: { name: 'Morocco', flag: '🇲🇦' },
+  MOZ: { name: 'Mozambique', flag: '🇲🇿' },
+  MMR: { name: 'Myanmar', flag: '🇲🇲' },
+  NAM: { name: 'Namibia', flag: '🇳🇦' },
+  NRU: { name: 'Nauru', flag: '🇳🇷' },
+  NPL: { name: 'Nepal', flag: '🇳🇵' },
+  NLD: { name: 'Netherlands', flag: '🇳🇱' },
+  NZL: { name: 'New Zealand', flag: '🇳🇿' },
+  NIC: { name: 'Nicaragua', flag: '🇳🇮' },
+  NER: { name: 'Niger', flag: '🇳🇪' },
+  NGA: { name: 'Nigeria', flag: '🇳🇬' },
+  MKD: { name: 'North Macedonia', flag: '🇲🇰' },
+  NOR: { name: 'Norway', flag: '🇳🇴' },
+  OMN: { name: 'Oman', flag: '🇴🇲' },
+  PAK: { name: 'Pakistan', flag: '🇵🇰' },
+  PLW: { name: 'Palau', flag: '🇵🇼' },
+  PAN: { name: 'Panama', flag: '🇵🇦' },
+  PNG: { name: 'Papua New Guinea', flag: '🇵🇬' },
+  PRY: { name: 'Paraguay', flag: '🇵🇾' },
+  PER: { name: 'Peru', flag: '🇵🇪' },
+  PHL: { name: 'Philippines', flag: '🇵🇭' },
+  POL: { name: 'Poland', flag: '🇵🇱' },
+  PRT: { name: 'Portugal', flag: '🇵🇹' },
+  QAT: { name: 'Qatar', flag: '🇶🇦' },
+  ROU: { name: 'Romania', flag: '🇷🇴' },
+  RUS: { name: 'Russia', flag: '🇷🇺' },
+  RWA: { name: 'Rwanda', flag: '🇷🇼' },
+  KNA: { name: 'Saint Kitts & Nevis', flag: '🇰🇳' },
+  LCA: { name: 'Saint Lucia', flag: '🇱🇨' },
+  VCT: { name: 'Saint Vincent & Grenadines', flag: '🇻🇨' },
+  WSM: { name: 'Samoa', flag: '🇼🇸' },
+  SMR: { name: 'San Marino', flag: '🇸🇲' },
+  STP: { name: 'São Tomé & Príncipe', flag: '🇸🇹' },
+  SAU: { name: 'Saudi Arabia', flag: '🇸🇦' },
+  SEN: { name: 'Senegal', flag: '🇸🇳' },
+  SRB: { name: 'Serbia', flag: '🇷🇸' },
+  SYC: { name: 'Seychelles', flag: '🇸🇨' },
+  SLE: { name: 'Sierra Leone', flag: '🇸🇱' },
+  SGP: { name: 'Singapore', flag: '🇸🇬' },
+  SVK: { name: 'Slovakia', flag: '🇸🇰' },
+  SVN: { name: 'Slovenia', flag: '🇸🇮' },
+  SLB: { name: 'Solomon Islands', flag: '🇸🇧' },
+  SOM: { name: 'Somalia', flag: '🇸🇴' },
+  ZAF: { name: 'South Africa', flag: '🇿🇦' },
+  KOR: { name: 'South Korea', flag: '🇰🇷' },
+  SSD: { name: 'South Sudan', flag: '🇸🇸' },
+  ESP: { name: 'Spain', flag: '🇪🇸' },
+  LKA: { name: 'Sri Lanka', flag: '🇱🇰' },
+  SDN: { name: 'Sudan', flag: '🇸🇩' },
+  SUR: { name: 'Suriname', flag: '🇸🇷' },
+  SWE: { name: 'Sweden', flag: '🇸🇪' },
+  CHE: { name: 'Switzerland', flag: '🇨🇭' },
+  SYR: { name: 'Syria', flag: '🇸🇾' },
+  TWN: { name: 'Taiwan', flag: '🇹🇼' },
+  TJK: { name: 'Tajikistan', flag: '🇹🇯' },
+  TZA: { name: 'Tanzania', flag: '🇹🇿' },
+  THA: { name: 'Thailand', flag: '🇹🇭' },
+  TLS: { name: 'Timor-Leste', flag: '🇹🇱' },
+  TGO: { name: 'Togo', flag: '🇹🇬' },
+  TON: { name: 'Tonga', flag: '🇹🇴' },
+  TTO: { name: 'Trinidad & Tobago', flag: '🇹🇹' },
+  TUN: { name: 'Tunisia', flag: '🇹🇳' },
+  TUR: { name: 'Turkey', flag: '🇹🇷' },
+  TKM: { name: 'Turkmenistan', flag: '🇹🇲' },
+  TUV: { name: 'Tuvalu', flag: '🇹🇻' },
+  UGA: { name: 'Uganda', flag: '🇺🇬' },
+  UKR: { name: 'Ukraine', flag: '🇺🇦' },
+  ARE: { name: 'United Arab Emirates', flag: '🇦🇪' },
+  GBR: { name: 'United Kingdom', flag: '🇬🇧' },
+  USA: { name: 'United States', flag: '🇺🇸' },
+  URY: { name: 'Uruguay', flag: '🇺🇾' },
+  UZB: { name: 'Uzbekistan', flag: '🇺🇿' },
+  VUT: { name: 'Vanuatu', flag: '🇻🇺' },
+  VAT: { name: 'Vatican City', flag: '🇻🇦' },
+  VEN: { name: 'Venezuela', flag: '🇻🇪' },
+  VNM: { name: 'Vietnam', flag: '🇻🇳' },
+  YEM: { name: 'Yemen', flag: '🇾🇪' },
+  ZMB: { name: 'Zambia', flag: '🇿🇲' },
+  ZWE: { name: 'Zimbabwe', flag: '🇿🇼' },
+  IMN: { name: 'Isle of Man', flag: '🇮🇲' },
+  PRK: { name: 'North Korea', flag: '🇰🇵' },
+  CIV: { name: 'Côte d\'Ivoire', flag: '🇨🇮' },
+};
+
+  </script>
+  <script>
+/* =============================================
+   SUHAIMI'S WORLD — v4
+   ============================================= */
+
+// ---- THEME ----
+(function () {
+  const t = document.querySelector('[data-theme-toggle]');
+  const r = document.documentElement;
+  let d = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  r.setAttribute('data-theme', d);
+  const sun  = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`;
+  const moon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  if (t) {
+    t.innerHTML = d === 'dark' ? sun : moon;
+    t.addEventListener('click', () => {
+      d = d === 'dark' ? 'light' : 'dark';
+      r.setAttribute('data-theme', d);
+      t.innerHTML = d === 'dark' ? sun : moon;
+      updateMapColors();
+    });
+  }
+})();
+
+// =============================================
+// BASE DATA
+// =============================================
+// The published list. Edits made in the editor below are saved separately
+// (on the server, or in your browser) and never rewrite this block.
+const DEFAULT_ENTRIES = {
+  // iso3 → { type: 'visited'|'work', label: string }
+  MYS: { type:'work',    label:'Worked' },
+  IDN: { type:'work',    label:'Studied · Taught · Worked' },
+  THA: { type:'visited', label:'' },
+  BRN: { type:'visited', label:'Volunteered — Leadership Exchange' },
+  VNM: { type:'visited', label:'' },
+  KHM: { type:'work',    label:'Volunteered · Taught' },
+  CHN: { type:'work',    label:'Studied (Pre-university Exchange)' },
+  HKG: { type:'visited', label:'' },
+  JPN: { type:'visited', label:'' },
+  KOR: { type:'visited', label:'Visited the DMZ border' },
+  TUR: { type:'work',    label:'Studied (Exchange)' },
+  CYP: { type:'visited', label:'' },
+  ROU: { type:'visited', label:'' },
+  BGR: { type:'visited', label:'' },
+  HUN: { type:'visited', label:'' },
+  MKD: { type:'visited', label:'' },
+  SVK: { type:'visited', label:'' },
+  BIH: { type:'visited', label:'' },
+  XKX: { type:'visited', label:'' },
+  ALB: { type:'visited', label:'' },
+  MNE: { type:'visited', label:'' },
+  SAU: { type:'visited', label:'' },
+  QAT: { type:'work',    label:'Studied · Research' },
+  MLT: { type:'visited', label:'' },
+  ITA: { type:'visited', label:'' },
+  FRA: { type:'visited', label:'' },
+  DEU: { type:'visited', label:'' },
+  AUT: { type:'visited', label:'' },
+  CHE: { type:'work',    label:'Volunteered — Geneva' },
+  LIE: { type:'visited', label:'' },
+  POL: { type:'work',    label:'Volunteered · Taught' },
+  LVA: { type:'visited', label:'' },
+  LTU: { type:'visited', label:'' },
+  FIN: { type:'visited', label:'' },
+  SWE: { type:'visited', label:'' },
+  NOR: { type:'visited', label:'' },
+  DNK: { type:'visited', label:'' },
+  GBR: { type:'work',    label:'Studied · Worked · Volunteered' },
+  IND: { type:'work',    label:'Study exchange with the National Youth Council (Singapore): Mumbai · Pune · Bengaluru · Visited Kashmir' },
+  AUS: { type:'work',    label:'Studied (Exchange) · Worked' },
+  IRL: { type:'visited', label:'' },
+  IMN: { type:'visited', label:'' },
+  EST: { type:'visited', label:'' },
+  NLD: { type:'visited', label:'' },
+  BEL: { type:'visited', label:'' },
+  CZE: { type:'visited', label:'' },
+  SRB: { type:'visited', label:'' },
+  SGP: { type:'work',    label:'Studied · Worked · Volunteered' },
+  LUX: { type:'visited', label:'' },
+  ISL: { type:'visited', label:'' },
+  USA: { type:'visited', label:'' },
+  CAN: { type:'visited', label:'' },
+  MAR: { type:'visited', label:'' },
+  SVN: { type:'visited', label:'' },
+  HRV: { type:'visited', label:'' },
+  // Added Oct 2026
+  PRT: { type:'visited', label:'' },
+  ESP: { type:'visited', label:'' },
+  AND: { type:'visited', label:'' },
+  MCO: { type:'visited', label:'' },
+  VAT: { type:'visited', label:'' },
+};
+
+const WORK_CITIES = [
+  // iso = the country each pin belongs to; a pin disappears if its country is removed in the editor
+  { name:'Singapore',    iso:'SGP', lat:1.3521,   lon:103.8198, role:'Studied · Worked · Volunteered', flag:'🇸🇬' },
+  { name:'London',       iso:'GBR', lat:51.5074,  lon:-0.1278,  role:'Studied · Worked · Volunteered', flag:'🇬🇧' },
+  { name:'Geneva',       iso:'CHE', lat:46.2044,  lon:6.1432,   role:'Volunteered',                    flag:'🇨🇭' },
+  { name:'Surabaya',     iso:'IDN', lat:-7.2504,  lon:112.7688, role:'Studied · Taught · Worked',      flag:'🇮🇩' },
+  { name:'Batam',        iso:'IDN', lat:1.0457,   lon:104.0305, role:'Worked',                         flag:'🇮🇩' },
+  { name:'Doha',         iso:'QAT', lat:25.2854,  lon:51.5310,  role:'Studied · Research',             flag:'🇶🇦' },
+  { name:'Istanbul',     iso:'TUR', lat:41.0082,  lon:28.9784,  role:'Studied (Exchange)',              flag:'🇹🇷' },
+  { name:'Johor Bahru',  iso:'MYS', lat:1.4927,   lon:103.7414, role:'Worked',                         flag:'🇲🇾' },
+  { name:'Kota Kinabalu',iso:'MYS', lat:5.9804,   lon:116.0735, role:'Worked',                         flag:'🇲🇾' },
+  { name:'Białystok',    iso:'POL', lat:53.1324,  lon:23.1688,  role:'Volunteered · Taught',           flag:'🇵🇱' },
+  { name:'Mumbai',       iso:'IND', lat:19.0760,  lon:72.8777,  role:'Study exchange · National Youth Council (Singapore)', flag:'🇮🇳' },
+  { name:'Pune',         iso:'IND', lat:18.5204,  lon:73.8567,  role:'Study exchange · National Youth Council (Singapore)', flag:'🇮🇳' },
+  { name:'Bengaluru',    iso:'IND', lat:12.9716,  lon:77.5946,  role:'Study exchange · National Youth Council (Singapore)', flag:'🇮🇳' },
+  { name:'Perth',        iso:'AUS', lat:-31.9505, lon:115.8605, role:'Studied (Exchange) · Worked',    flag:'🇦🇺' },
+  { name:'Chhnang',      iso:'KHM', lat:12.2580,  lon:104.6667, role:'Volunteered · Taught',           flag:'🇰🇭' },
+  { name:'Shanghai',     iso:'CHN', lat:31.2304,  lon:121.4737, role:'Studied (Pre-university Exch.)', flag:'🇨🇳' },
+];
+
+const REGIONS = [
+  { name:'Southeast Asia',      icon:'🌴', codes:['SGP','MYS','IDN','THA','BRN','VNM','KHM','PHL','LAO','MMR','TLS'] },
+  { name:'East Asia',           icon:'🏯', codes:['CHN','HKG','JPN','KOR','PRK','MNG','TWN'] },
+  { name:'South Asia',          icon:'🕌', codes:['IND','PAK','BGD','LKA','NPL','MDV','AFG','BTN'] },
+  { name:'Middle East',         icon:'🏜️', codes:['SAU','ARE','QAT','KWT','JOR','LBN','IRQ','IRN','OMN','BHR','YEM','SYR','ISR','PSE'] },
+  { name:'Western Europe',      icon:'🗼', codes:['GBR','IRL','IMN','FRA','DEU','NLD','BEL','LUX','CHE','AUT','LIE','MCO','SMR','AND','PRT','ESP','VAT'] },
+  { name:'Northern Europe',     icon:'🌊', codes:['SWE','NOR','DNK','FIN','ISL','EST','LVA','LTU','POL','CZE','SVK','HUN'] },
+  { name:'Southern Europe',     icon:'🏛️', codes:['ITA','MLT','GRC','CYP','TUR'] },
+  { name:'Balkans & E. Europe', icon:'🏔️', codes:['ROU','BGR','SRB','MKD','ALB','MNE','BIH','XKX','SVN','HRV','BLR','UKR','RUS','GEO','ARM','AZE','MDA'] },
+  { name:'Oceania',             icon:'🦘', codes:['AUS','NZL','FJI','PNG','WSM','TON','VUT','SLB','FSM','KIR','MHL','NRU','PLW','TUV'] },
+  { name:'North America',       icon:'🗽', codes:['USA','CAN','MEX','GTM','BLZ','HND','SLV','NIC','CRI','PAN'] },
+  { name:'Caribbean',           icon:'🏝️', codes:['CUB','JAM','DOM','HTI','TTO','BHS','BRB','LCA','VCT','GRD','ATG','DMA','KNA'] },
+  { name:'South America',       icon:'🌎', codes:['BRA','ARG','CHL','COL','PER','VEN','ECU','BOL','PRY','URY','GUY','SUR'] },
+  { name:'North Africa',        icon:'🏜️', codes:['MAR','DZA','TUN','EGY','LBY','SDN'] },
+  { name:'West Africa',         icon:'🌍', codes:['NGA','GHA','SEN','CIV','MLI','BFA','NER','GMB','GIN','GNB','SLE','LBR','TGO','BEN','MRT','CPV','STP','GNQ','GAB','CMR'] },
+  { name:'East Africa',         icon:'🦒', codes:['ETH','KEN','TZA','UGA','RWA','BDI','MOZ','MWI','ZMB','ZWE','MDG','COM','MUS','SYC','DJI','ERI','SOM','SSD'] },
+  { name:'Central Africa',      icon:'🌿', codes:['COD','COG','CAF','TCD','AGO'] },
+  { name:'Southern Africa',     icon:'🦁', codes:['ZAF','NAM','BWA','LSO','SWZ'] },
+  { name:'Central Asia',        icon:'🏕️', codes:['KAZ','UZB','TKM','KGZ','TJK'] },
+];
+
+// =============================================
+// ISO lookup
+// =============================================
+const NUM_TO_ISO3 = {
+  '004':'AFG','008':'ALB','012':'DZA','024':'AGO','032':'ARG','036':'AUS','040':'AUT',
+  '050':'BGD','056':'BEL','068':'BOL','070':'BIH','076':'BRA','096':'BRN',
+  '100':'BGR','104':'MMR','116':'KHM','124':'CAN','144':'LKA','152':'CHL','156':'CHN',
+  '170':'COL','180':'COD','191':'HRV','192':'CUB','196':'CYP','203':'CZE','208':'DNK',
+  '218':'ECU','231':'ETH','232':'ERI','233':'EST','246':'FIN','250':'FRA','262':'DJI',
+  '276':'DEU','288':'GHA','300':'GRC','320':'GTM','324':'GIN','328':'GUY','332':'HTI',
+  '340':'HND','344':'HKG','348':'HUN','352':'ISL','356':'IND','360':'IDN','364':'IRN',
+  '368':'IRQ','372':'IRL','376':'ISR','380':'ITA','384':'CIV','388':'JAM','392':'JPN',
+  '398':'KAZ','400':'JOR','404':'KEN','408':'PRK','410':'KOR','414':'KWT','418':'LAO',
+  '422':'LBN','428':'LVA','430':'LBR','434':'LBY','440':'LTU','442':'LUX','458':'MYS',
+  '462':'MDV','466':'MLI','470':'MLT','478':'MRT','484':'MEX','492':'MCO','496':'MNG',
+  '499':'MNE','504':'MAR','508':'MOZ','512':'OMN','516':'NAM','524':'NPL','528':'NLD',
+  '554':'NZL','558':'NIC','566':'NGA','578':'NOR','586':'PAK','591':'PAN',
+  '598':'PNG','600':'PRY','604':'PER','608':'PHL','616':'POL','620':'PRT',
+  '626':'TLS','634':'QAT','642':'ROU','643':'RUS','646':'RWA','682':'SAU','686':'SEN',
+  '688':'SRB','702':'SGP','703':'SVK','704':'VNM','705':'SVN',
+  '710':'ZAF','716':'ZWE','724':'ESP','752':'SWE','756':'CHE','760':'SYR','762':'TJK',
+  '764':'THA','784':'ARE','788':'TUN','792':'TUR','795':'TKM','800':'UGA','804':'UKR',
+  '807':'MKD','818':'EGY','826':'GBR','833':'IMN','834':'TZA','840':'USA','858':'URY',
+  '860':'UZB','862':'VEN','887':'YEM','894':'ZMB','108':'BDI','120':'CMR','140':'CAF',
+  '148':'TCD','178':'COG','242':'FJI','266':'GAB','270':'GMB',
+  '308':'GRD','426':'LSO','454':'MWI','480':'MUS','659':'KNA',
+  '662':'LCA','670':'VCT','674':'SMR','678':'STP','690':'SYC','044':'BHS','048':'BHR',
+  '052':'BRB','084':'BLZ','132':'CPV','174':'COM','188':'CRI','212':'DMA','214':'DOM',
+  '222':'SLV','776':'TON','548':'VUT','090':'SLB','728':'SSD','738':'SWZ',
+  // These shapes were on the map but had no ID here, so they could never be coloured:
+  '031':'AZE','051':'ARM','064':'BTN','072':'BWA','112':'BLR','158':'TWN','204':'BEN',
+  '226':'GNQ','268':'GEO','417':'KGZ','450':'MDG','498':'MDA','562':'NER','624':'GNB',
+  '694':'SLE','706':'SOM','729':'SDN','740':'SUR','748':'SWZ','768':'TGO','780':'TTO','854':'BFA',
+};
+
+// Countries too small for the 110m map: no outline exists, so they are drawn as dots.
+const MICROSTATES = {
+  AND:{lat:42.5063,lon:1.5218},   MCO:{lat:43.7384,lon:7.4246},   VAT:{lat:41.9029,lon:12.4534},
+  SMR:{lat:43.9424,lon:12.4578},  LIE:{lat:47.1660,lon:9.5554},   MLT:{lat:35.9375,lon:14.3754},
+  SGP:{lat:1.3521,lon:103.8198},  HKG:{lat:22.3193,lon:114.1694}, IMN:{lat:54.2361,lon:-4.5481},
+  BHR:{lat:26.0667,lon:50.5577},  MDV:{lat:3.2028,lon:73.2207},   MUS:{lat:-20.3484,lon:57.5522},
+  SYC:{lat:-4.6796,lon:55.4920},  COM:{lat:-11.7000,lon:43.3500}, CPV:{lat:15.1000,lon:-23.6000},
+  STP:{lat:0.1864,lon:6.6131},    BRB:{lat:13.1939,lon:-59.5432}, ATG:{lat:17.0608,lon:-61.7964},
+  DMA:{lat:15.4150,lon:-61.3710}, LCA:{lat:13.9094,lon:-60.9789}, VCT:{lat:13.2528,lon:-61.1971},
+  GRD:{lat:12.1165,lon:-61.6790}, KNA:{lat:17.3578,lon:-62.7830}, WSM:{lat:-13.7590,lon:-172.1046},
+  TON:{lat:-21.1790,lon:-175.1982},TUV:{lat:-8.5211,lon:179.1983},KIR:{lat:1.4518,lon:173.0000},
+  NRU:{lat:-0.5228,lon:166.9315}, PLW:{lat:7.5150,lon:134.5825},  MHL:{lat:7.1315,lon:171.1845},
+  FSM:{lat:6.9248,lon:158.1611},
+};
+const NAME_TO_ISO3 = {
+  'Kosovo':'XKX','N. Cyprus':'CYP','Somaliland':null,
+  'W. Sahara':null,'Greenland':null,'Antarctica':null,
+  'Fr. S. Antarctic Lands':null,'S. Geo. and the Is.':null,
+};
+function getISO3(feature) {
+  const n = String(feature.id);
+  const k = n.padStart(3,'0');
+  if (NUM_TO_ISO3[k]) return NUM_TO_ISO3[k];
+  if (NUM_TO_ISO3[n]) return NUM_TO_ISO3[n];
+  const name = feature.properties?.name;
+  if (name && NAME_TO_ISO3[name] !== undefined) return NAME_TO_ISO3[name];
+  return null;
+}
+
+// =============================================
+// LIVE DATA
+// ENTRIES is the working copy the map reads from. It starts as DEFAULT_ENTRIES and is
+// replaced by saved edits (server file, or this browser's storage).
+// Shape: { [iso3]: { type:'visited'|'work', label:string } }
+// =============================================
+const cloneEntries = e => JSON.parse(JSON.stringify(e));
+let ENTRIES = cloneEntries(DEFAULT_ENTRIES);
+
+let VISITED = new Set();
+let WORK = new Set();
+let LABELS = {};   // iso3 → hover label
+
+function rebuildSets() {
+  VISITED = new Set(); WORK = new Set(); LABELS = {};
+  for (const [code, entry] of Object.entries(ENTRIES)) {
+    VISITED.add(code);
+    if (entry.type === 'work') WORK.add(code);
+    if (entry.label) LABELS[code] = entry.label;
+  }
+}
+rebuildSets();
+
+// Accept only well-formed data coming back from storage or the server
+function sanitizeEntries(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  for (const [code, v] of Object.entries(raw)) {
+    if (!/^[A-Z]{3}$/.test(code) || !v || typeof v !== 'object') continue;
+    out[code] = { type: v.type === 'work' ? 'work' : 'visited',
+                  label: typeof v.label === 'string' ? v.label.slice(0, 200) : '' };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// ---- CSS helpers ----
+function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function getCountryMeta(iso3) { return ALL_COUNTRIES[iso3] || { name: iso3, flag: '🌍' }; }
+
+function mapColor(iso3) {
+  if (!iso3) return cv('--map-unvisited');
+  if (WORK.has(iso3))    return cv('--map-work');
+  if (VISITED.has(iso3)) return cv('--map-visited');
+  return cv('--map-unvisited');
+}
+function hoverColor(iso3) {
+  if (!iso3) return cv('--map-unvisited-hover');
+  if (WORK.has(iso3))    return cv('--map-work-hover');
+  if (VISITED.has(iso3)) return cv('--map-visited-hover');
+  return cv('--map-unvisited-hover');
+}
+
+// ---- Stats ----
+function updateStats() {
+  const n = VISITED.size;
+  document.getElementById('country-count').textContent = n;
+  const h = document.getElementById('hero-count');
+  if (h) h.textContent = n;
+  const pct = Math.round((n / 195) * 100);
+  document.getElementById('pct-label').textContent = '~' + pct + '%';
+  const fill = document.getElementById('progress-fill');
+  if (fill) fill.style.width = pct + '%';
+}
+
+// ---- Region grid ----
+function buildRegionGrid() {
+  const grid = document.getElementById('region-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  // Track which visited countries are placed into a region
+  const placed = new Set();
+
+  REGIONS.forEach(region => {
+    const rel = region.codes.filter(c => VISITED.has(c));
+    if (!rel.length) return;
+    rel.forEach(c => placed.add(c));
+    const card = document.createElement('div');
+    card.className = 'region-card';
+    card.innerHTML = `
+      <div class="region-name">
+        <span>${region.icon} ${region.name}</span>
+        <span class="count">${rel.length}</span>
+      </div>
+      <div class="country-tags">
+        ${rel.map(code => {
+          const m = getCountryMeta(code);
+          const cls = WORK.has(code) ? 'work' : 'visited';
+          return `<span class="country-tag ${cls}"><span class="tag-flag">${m.flag}</span>${m.name}</span>`;
+        }).join('')}
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  // Catch-all: any visited country not in any region
+  const unplaced = [...VISITED].filter(c => !placed.has(c));
+  if (unplaced.length) {
+    const card = document.createElement('div');
+    card.className = 'region-card';
+    card.innerHTML = `
+      <div class="region-name">
+        <span>🌏 Other</span>
+        <span class="count">${unplaced.length}</span>
+      </div>
+      <div class="country-tags">
+        ${unplaced.sort().map(code => {
+          const m = getCountryMeta(code);
+          const cls = WORK.has(code) ? 'work' : 'visited';
+          return `<span class="country-tag ${cls}"><span class="tag-flag">${m.flag}</span>${m.name}</span>`;
+        }).join('')}
+      </div>`;
+    grid.appendChild(card);
+  }
+}
+
+// =============================================
+// MAIN MAP
+// =============================================
+let svg, pathGen, projection, worldData, mapW = 960, mapH = 480;
+let zoomBehavior = null, zoomLayer = null, zoomT = d3.zoomIdentity;   // current pan/zoom
+
+function updateMapColors() {
+  if (!svg) return;
+  svg.selectAll('.country-path').attr('fill', d => mapColor(getISO3(d))).attr('stroke', cv('--map-stroke'));
+  svg.select('.map-ocean-rect').attr('fill', cv('--map-ocean'));
+}
+function refreshMapPaths() {
+  if (!svg) return;
+  svg.selectAll('.country-path')
+    .attr('class', d => {
+      const iso3 = getISO3(d);
+      if (WORK.has(iso3))    return 'country-path work';
+      if (VISITED.has(iso3)) return 'country-path visited';
+      return 'country-path unvisited';
+    })
+    .attr('fill', d => mapColor(getISO3(d)));
+}
+
+async function initMap() {
+  const container = document.getElementById('map-container');
+  const W = container.offsetWidth || 960;
+  const H = Math.round(W / 2.05);          // Equal Earth is about 2.05 times wider than tall
+  mapW = W; mapH = H;
+  zoomT = d3.zoomIdentity;
+  projection = d3.geoEqualEarth().fitSize([W, H], { type: 'Sphere' });
+  pathGen = d3.geoPath().projection(projection);
+  svg = d3.select('#map-container').append('svg')
+    .attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('preserveAspectRatio', 'xMidYMid meet');
+  svg.append('rect').attr('class','map-ocean-rect').attr('width', W).attr('height', H).attr('fill', cv('--map-ocean'));
+  setupZoom(W, H);
+  try {
+    if (!worldData) worldData = await d3.json('countries-110m.json');
+    const countries = topojson.feature(worldData, worldData.objects.countries);
+    zoomLayer = svg.append('g').attr('class','zoom-layer');
+    zoomLayer.selectAll('path').data(countries.features).join('path')
+      .attr('class', d => {
+        const iso3 = getISO3(d);
+        if (WORK.has(iso3))    return 'country-path work';
+        if (VISITED.has(iso3)) return 'country-path visited';
+        return 'country-path unvisited';
+      })
+      .attr('d', pathGen)
+      .attr('fill', d => mapColor(getISO3(d)))
+      .attr('stroke', cv('--map-stroke')).attr('stroke-width', 0.4)
+      .on('mouseenter', function(event, d) {
+        const iso3 = getISO3(d);
+        if (iso3 && VISITED.has(iso3)) {
+          d3.select(this).attr('fill', hoverColor(iso3));
+          showCountryTooltip(event, iso3);
+        } else if (NAMES_ON) {
+          showUnvisitedTooltip(event, shapeInfo(d));
+        }
+      })
+      .on('mousemove', moveTooltip)
+      .on('mouseleave', function(event, d) {
+        d3.select(this).attr('fill', mapColor(getISO3(d)));
+        hideTooltip();
+      });
+    // Marker layers (redrawn whenever the list changes)
+    svg.append('g').attr('class','micro-layer');
+    svg.append('g').attr('class','city-layer');
+    drawMicroMarkers();
+    drawCityMarkers();
+  } catch(err) { console.error('Map error:', err); }
+}
+
+// =============================================
+// ZOOM & PAN
+// Outlines scale with the zoom layer. Dots and city pins are kept outside it and
+// re-positioned instead, so they stay the same size while the map grows.
+// =============================================
+// =============================================
+// "ALL NAMES" TOGGLE
+// Off (default): only places you've been respond to hover.
+// On: every country answers, and unvisited ones say so. Remembered between visits.
+// =============================================
+let NAMES_ON = false;
+try { NAMES_ON = localStorage.getItem('szs_world_names') === '1'; } catch {}
+
+// Shapes in the map file that don't belong to a country in ALL_COUNTRIES
+const SHAPE_FALLBACK = {
+  'W. Sahara':              { name: 'Western Sahara',        flag: '🇪🇭' },
+  'Falkland Is.':           { name: 'Falkland Islands',      flag: '🇫🇰' },
+  'Fr. S. Antarctic Lands': { name: 'French Southern Lands', flag: '🇹🇫' },
+  'Greenland':              { name: 'Greenland',             flag: '🇬🇱' },
+  'Puerto Rico':            { name: 'Puerto Rico',           flag: '🇵🇷' },
+  'New Caledonia':          { name: 'New Caledonia',         flag: '🇳🇨' },
+  'Antarctica':             { name: 'Antarctica',            flag: '🇦🇶' },
+  'Somaliland':             { name: 'Somaliland',            flag: '' },
+  'Palestine':              { name: 'Palestine',             flag: '🇵🇸' },
+  'Israel':                 { name: 'Israel',                flag: '🇮🇱' },
+};
+// What to call a shape that isn't on your list. The Israel outline is named by the map file itself.
+function shapeInfo(d) {
+  const raw = (d.properties && d.properties.name) || '';
+  const iso = getISO3(d);
+  if (iso && iso !== 'ISR' && ALL_COUNTRIES[iso]) return ALL_COUNTRIES[iso];
+  return SHAPE_FALLBACK[raw] || { name: raw || 'Unknown', flag: '' };
+}
+function showUnvisitedTooltip(event, info) {
+  document.getElementById('tooltip-flag').textContent = info.flag || '';
+  document.getElementById('tooltip-name').textContent = info.name;
+  const s = document.getElementById('tooltip-status');
+  s.textContent = 'Not visited yet'; s.className = 'tooltip-status unvisited';
+  document.getElementById('tooltip-cities').textContent = '';
+  tooltip.classList.add('visible'); tooltip.removeAttribute('aria-hidden');
+  moveTooltip(event);
+}
+function setNamesMode(on) {
+  NAMES_ON = on;
+  try { localStorage.setItem('szs_world_names', on ? '1' : '0'); } catch {}
+  const b = document.getElementById('names-toggle');
+  if (b) b.setAttribute('aria-pressed', String(on));
+  document.getElementById('map-wrap').classList.toggle('names-on', on);
+  hideTooltip();
+  drawMicroMarkers();            // unvisited small-state dots appear/disappear
+}
+
+const ZOOM_MAX = 8;
+
+function setupZoom(W, H) {
+  zoomBehavior = d3.zoom()
+    .scaleExtent([1, ZOOM_MAX])
+    .extent([[0, 0], [W, H]])
+    .translateExtent([[0, 0], [W, H]])
+    // Mouse wheel only zooms with Ctrl/⌘ held, and one-finger touch still scrolls the page,
+    // so the map never hijacks normal scrolling. The +/− buttons always work.
+    .filter(ev => {
+      if (ev.type === 'wheel') return ev.ctrlKey || ev.metaKey;
+      if (ev.type.startsWith('touch')) return ev.touches && ev.touches.length >= 2;
+      return !ev.button;
+    })
+    .on('zoom', ev => {
+      zoomT = ev.transform;
+      if (zoomLayer) zoomLayer.attr('transform', zoomT);
+      positionMarkers();
+      updateZoomButtons();
+    });
+  svg.call(zoomBehavior).on('dblclick.zoom', null).style('touch-action', 'pan-y');
+  updateZoomButtons();
+}
+
+function positionMarkers() {
+  if (!svg) return;
+  svg.selectAll('.micro-marker').attr('transform', function () {
+    const q = zoomT.apply(this.__p);
+    return `translate(${q[0]},${q[1]})`;
+  });
+  layoutCityPins();
+}
+
+// City pins that would overlap on screen (Mumbai/Pune, Singapore/Johor Bahru/Batam) are nudged apart
+// just enough to be separate. The nudge shrinks as you zoom in and is zero once they're naturally apart.
+const PIN_MIN_GAP = 9;
+function layoutCityPins() {
+  if (!svg) return;
+  const nodes = svg.selectAll('.city-marker').nodes();
+  const pts = nodes.map(n => { const q = zoomT.apply(n.__p); return { x: q[0], y: q[1] }; });
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        let dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, d = Math.hypot(dx, dy);
+        if (d >= PIN_MIN_GAP) continue;
+        if (d < 0.01) { const a = (i + j) * 2.399963; dx = Math.cos(a); dy = Math.sin(a); d = 1; }   // exactly stacked: pick a direction
+        const push = (PIN_MIN_GAP - d) / 2, ux = dx / d, uy = dy / d;
+        pts[i].x -= ux * push; pts[i].y -= uy * push;
+        pts[j].x += ux * push; pts[j].y += uy * push;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  nodes.forEach((n, i) => n.setAttribute('transform', `translate(${pts[i].x},${pts[i].y})`));
+}
+
+function updateZoomButtons() {
+  const k = zoomT.k;
+  const set = (id, off) => { const b = document.getElementById(id); if (b) b.disabled = off; };
+  set('zoom-in', k >= ZOOM_MAX - 1e-6);
+  set('zoom-out', k <= 1 + 1e-6);
+  set('zoom-reset', k <= 1 + 1e-6 && zoomT.x === 0 && zoomT.y === 0);
+}
+
+function zoomBy(factor) {
+  if (svg && zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, factor);
+}
+document.getElementById('zoom-in').addEventListener('click', () => zoomBy(1.7));
+document.getElementById('zoom-out').addEventListener('click', () => zoomBy(1 / 1.7));
+document.getElementById('zoom-reset').addEventListener('click', () => {
+  if (svg && zoomBehavior) svg.transition().duration(350).call(zoomBehavior.transform, d3.zoomIdentity);
+});
+
+// Dots for countries too small to have an outline on this map
+function drawMicroMarkers() {
+  if (!svg) return;
+  const layer = svg.select('.micro-layer');
+  if (layer.empty()) return;
+  layer.selectAll('*').remove();
+  Object.entries(MICROSTATES).forEach(([iso3, pos]) => {
+    const seen = VISITED.has(iso3);
+    if (!seen && !NAMES_ON) return;
+    const p = projection([pos.lon, pos.lat]);
+    if (!p) return;
+    const g = layer.append('g')
+      .attr('class', 'micro-marker ' + (!seen ? 'unvisited' : WORK.has(iso3) ? 'work' : 'visited'))
+      .attr('transform', `translate(${zoomT.apply(p)})`);
+    g.node().__p = p;
+    g.append('circle').attr('class','micro-hit').attr('r', 9);
+    g.append('circle').attr('class','micro-dot').attr('r', 3.6);
+    g.on('mouseenter', e => seen ? showCountryTooltip(e, iso3) : showUnvisitedTooltip(e, ALL_COUNTRIES[iso3] || { name: iso3, flag: '' }))
+     .on('mousemove', moveTooltip).on('mouseleave', hideTooltip);
+  });
+}
+
+// City pins; a pin only shows while its country is on the list
+function drawCityMarkers() {
+  if (!svg) return;
+  const cityG = svg.select('.city-layer');
+  if (cityG.empty()) return;
+  cityG.selectAll('*').remove();
+  WORK_CITIES.forEach(city => {
+    if (city.iso && !VISITED.has(city.iso)) return;
+    const p = projection([city.lon, city.lat]);
+    if (!p) return;
+    const [x, y] = p;
+    if (x < 0 || y < 0 || x > mapW || y > mapH) return;
+    const g = cityG.append('g').attr('class','city-marker').attr('transform',`translate(${zoomT.apply(p)})`);
+    g.node().__p = p;
+    g.append('circle').attr('class','city-pulse').attr('r',4)
+      .attr('fill',cv('--map-work-hover')).attr('opacity',0)
+      .style('animation',`pulse ${2+Math.random()*1.5}s ease-out infinite`)
+      .style('animation-delay',`${Math.random()*2}s`);
+    g.append('circle').attr('r',3.5).attr('fill',cv('--map-work-hover')).attr('stroke',cv('--map-stroke')).attr('stroke-width',1.5);
+    g.on('mouseenter', e => showCityTooltip(e, city)).on('mousemove', moveTooltip).on('mouseleave', hideTooltip);
+  });
+  layoutCityPins();
+}
+
+// One call that brings every part of the page in line with ENTRIES
+function refreshAll() {
+  rebuildSets();
+  refreshMapPaths();
+  drawMicroMarkers();
+  drawCityMarkers();
+  updateStats();
+  buildRegionGrid();
+}
+
+// ---- Tooltip ----
+const tooltip = document.getElementById('tooltip');
+function showCountryTooltip(event, iso3) {
+  const meta  = getCountryMeta(iso3);
+  const label = LABELS[iso3] || null;
+  document.getElementById('tooltip-flag').textContent = meta.flag || '';
+  document.getElementById('tooltip-name').textContent = meta.name;
+  const statusEl = document.getElementById('tooltip-status');
+  if (label) {
+    statusEl.textContent = (WORK.has(iso3) ? '📍 ' : '✈️ ') + label;
+    statusEl.className = 'tooltip-status ' + (WORK.has(iso3) ? 'work' : 'visited');
+  } else {
+    statusEl.textContent = WORK.has(iso3) ? '📍 Worked / Studied' : '✈️ Visited';
+    statusEl.className = 'tooltip-status ' + (WORK.has(iso3) ? 'work' : 'visited');
+  }
+  document.getElementById('tooltip-cities').textContent = '';
+  tooltip.classList.add('visible'); tooltip.removeAttribute('aria-hidden');
+  moveTooltip(event);
+}
+function showCityTooltip(event, city) {
+  document.getElementById('tooltip-flag').textContent = city.flag || '📍';
+  document.getElementById('tooltip-name').textContent = city.name;
+  const s = document.getElementById('tooltip-status');
+  s.textContent = '📍 ' + city.role; s.className = 'tooltip-status work';
+  document.getElementById('tooltip-cities').textContent = '';
+  tooltip.classList.add('visible'); tooltip.removeAttribute('aria-hidden');
+  moveTooltip(event);
+}
+function moveTooltip(event) {
+  const wrap = document.getElementById('map-wrap');
+  const rect = wrap.getBoundingClientRect();
+  let x = event.clientX - rect.left + 16;
+  let y = event.clientY - rect.top - 10;
+  const tw = tooltip.offsetWidth + 24, th = tooltip.offsetHeight + 24;
+  if (x + tw > rect.width)  x = event.clientX - rect.left - tw + 8;
+  if (y + th > rect.height) y = event.clientY - rect.top - th;
+  if (y < 0) y = 8;
+  tooltip.style.left = Math.max(4, x) + 'px';
+  tooltip.style.top  = Math.max(4, y) + 'px';
+}
+function hideTooltip() { tooltip.classList.remove('visible'); tooltip.setAttribute('aria-hidden','true'); }
+
+// =============================================
+// CONFIG EDITOR
+// =============================================
+
+const NAME_LOOKUP = {};
+for (const [code, meta] of Object.entries(ALL_COUNTRIES)) {
+  NAME_LOOKUP[meta.name.toLowerCase()] = code;
+}
+const ALIASES = {
+  'vatican':'VAT','the vatican':'VAT','holy see':'VAT','cape verde':'CPV','swaziland':'SWZ',
+  'uk':'GBR','england':'GBR','britain':'GBR','great britain':'GBR',
+  'usa':'USA','us':'USA','united states':'USA','america':'USA',
+  'uae':'ARE','emirates':'ARE',
+  'south korea':'KOR','north korea':'PRK',
+  'czech republic':'CZE','czechia':'CZE',
+  'taiwan':'TWN','russia':'RUS',
+  'laos':'LAO','lao':'LAO',
+  "ivory coast":'CIV',"cote d'ivoire":'CIV',
+  'burma':'MMR','myanmar':'MMR',
+  'hong kong':'HKG','macao':'MAC','macau':'MAC',
+  'timor':'TLS','east timor':'TLS',
+  'brunei':'BRN','isle of man':'IMN',
+  'northern ireland':'GBR','scotland':'GBR','wales':'GBR',
+  'trinidad':'TTO','tobago':'TTO','trinidad and tobago':'TTO',
+  'singapore':'SGP','malaysia':'MYS','indonesia':'IDN',
+  'thailand':'THA','cambodia':'KHM','vietnam':'VNM','viet nam':'VNM',
+  'china':'CHN','japan':'JPN','australia':'AUS','new zealand':'NZL',
+  'india':'IND','turkey':'TUR','turkiye':'TUR',
+  'poland':'POL','france':'FRA','germany':'DEU','italy':'ITA',
+  'spain':'ESP','portugal':'PRT','iceland':'ISL','ireland':'IRL',
+  'netherlands':'NLD','holland':'NLD','belgium':'BEL','luxembourg':'LUX',
+  'switzerland':'CHE','austria':'AUT','liechtenstein':'LIE',
+  'denmark':'DNK','sweden':'SWE','norway':'NOR','finland':'FIN',
+  'estonia':'EST','latvia':'LVA','lithuania':'LTU',
+  'greece':'GRC','cyprus':'CYP','malta':'MLT',
+  'croatia':'HRV','slovenia':'SVN','serbia':'SRB',
+  'bosnia':'BIH','bosnia and herzegovina':'BIH',
+  'kosovo':'XKX','north macedonia':'MKD','macedonia':'MKD',
+  'albania':'ALB','montenegro':'MNE','romania':'ROU',
+  'bulgaria':'BGR','hungary':'HUN','slovakia':'SVK',
+  'canada':'CAN','morocco':'MAR','saudi arabia':'SAU','saudi':'SAU',
+  'palestine':'ISR','west bank':'ISR','gaza':'ISR','israel':'ISR',
+};
+
+function resolveName(raw) {
+  const lower = raw.trim().toLowerCase();
+  return ALIASES[lower] || NAME_LOOKUP[lower] || null;
+}
+
+function buildConfigText() {
+  const lines = [];
+  for (const [code, entry] of Object.entries(ENTRIES)) {
+    const meta = ALL_COUNTRIES[code];
+    if (!meta) continue;
+    const label = entry.label || '';
+    if (entry.type === 'work') lines.push(label ? `${meta.name} | work | ${label}` : `${meta.name} | work`);
+    else lines.push(label ? `${meta.name} | visited | ${label}` : meta.name);
+  }
+  return lines.sort((a, b) => a.localeCompare(b)).join('\n');
+}
+
+function parseConfigText(text) {
+  const entries = {}, unrecognised = [];
+  text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(line => {
+    const parts = line.split('|').map(p => p.trim());
+    const code = resolveName(parts[0]);
+    if (!code) { unrecognised.push(parts[0]); return; }
+    entries[code] = { type: (parts[1] || '').toLowerCase() === 'work' ? 'work' : 'visited', label: parts[2] || '' };
+  });
+  return { entries, unrecognised };
+}
+
+// =============================================
+// SAVING
+//  • If server.js is running, the list lives in a file on the server (needs the edit passcode to change).
+//  • Otherwise it is kept in this browser's storage.
+// =============================================
+const Store = {
+  KEY: 'szs_world_entries_v5',
+  TOKEN: 'szs_world_edit_token',
+  mode: 'local',   // 'server' once api/entries answers
+  readLocal() { try { return sanitizeEntries(JSON.parse(localStorage.getItem(this.KEY) || 'null')); } catch { return null; } },
+  clearLocal() { try { localStorage.removeItem(this.KEY); } catch {} },
+  getToken() { try { return sessionStorage.getItem(this.TOKEN) || ''; } catch { return ''; } },
+  setToken(t) { try { t ? sessionStorage.setItem(this.TOKEN, t) : sessionStorage.removeItem(this.TOKEN); } catch {} },
+
+  async detect() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch('api/entries', { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('application/json')) return null;
+      const data = await res.json();
+      this.mode = 'server';
+      return data;
+    } catch { return null; }
+  },
+
+  async save(entries) {
+    if (this.mode === 'server') {
+      const token = this.getToken();
+      if (!token) return { ok: false, kind: 'warn', msg: 'Previewing only. Enter the edit passcode to save for everyone.' };
+      try {
+        const res = await fetch('api/entries', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Edit-Token': token },
+          body: JSON.stringify({ entries })
+        });
+        if (res.status === 401) { this.setToken(''); return { ok: false, kind: 'err', msg: 'Wrong passcode. Nothing was saved.' }; }
+        if (res.status === 403) return { ok: false, kind: 'err', msg: 'Saving is switched off on the server (EDIT_TOKEN is not set).' };
+        if (res.status === 429) return { ok: false, kind: 'err', msg: 'Too many attempts. Wait a few minutes and try again.' };
+        if (!res.ok) return { ok: false, kind: 'err', msg: `The server could not save (error ${res.status}).` };
+        return { ok: true, kind: 'ok', msg: '✓ Saved to the server. Live for everyone.' };
+      } catch { return { ok: false, kind: 'err', msg: 'Could not reach the server. Nothing was saved.' }; }
+    }
+    try { localStorage.setItem(this.KEY, JSON.stringify(entries)); return { ok: true, kind: 'ok', msg: '✓ Saved in this browser' }; }
+    catch { return { ok: false, kind: 'err', msg: 'This browser blocked saving (private mode?).' }; }
+  }
+};
+
+function initConfigEditor(startSource) {
+  const ta       = document.getElementById('config-textarea');
+  const status   = document.getElementById('config-status');
+  const saveBtn  = document.getElementById('config-apply');
+  const srcEl    = document.getElementById('config-source');
+  const passWrap = document.getElementById('config-pass-wrap');
+  const passEl   = document.getElementById('config-pass');
+  const exportBtn= document.getElementById('config-export');
+  const resetBtn = document.getElementById('config-reset');
+  if (!ta || !saveBtn) return { attachServer() {} };
+
+  let liveTimer = null, saveTimer = null, saveSeq = 0;
+
+  const setStatus = (msg, kind) => { status.textContent = msg; status.className = 'config-status' + (kind ? ' ' + kind : ''); };
+  const setSource = which => {
+    srcEl.textContent = which === 'server'  ? 'Source: server list'
+                      : which === 'browser' ? 'Source: your saved edits (this browser only)'
+                      :                       'Source: published list';
+  };
+
+  async function save(entries) {
+    const seq = ++saveSeq;
+    setStatus('Saving…');
+    const r = await Store.save(entries);
+    if (seq !== saveSeq) return;          // a newer save has superseded this one
+    setStatus(r.msg, r.kind);
+    if (r.ok) setSource(Store.mode === 'server' ? 'server' : 'browser');
+  }
+
+  // Parse what's in the box, update the map immediately, and queue a save if the text is clean
+  function onChange({ saveImmediately = false } = {}) {
+    const { entries, unrecognised } = parseConfigText(ta.value);
+    ENTRIES = entries;
+    refreshAll();
+    clearTimeout(saveTimer);
+    if (unrecognised.length) { setStatus('Not recognised: ' + unrecognised.join(', ') + '. Fix to save.', 'warn'); return; }
+    if (!Object.keys(entries).length) { setStatus('Add at least one country to save.', 'warn'); return; }
+    if (saveImmediately) save(entries);
+    else { setStatus('Updating…'); saveTimer = setTimeout(() => save(entries), 700); }
+  }
+
+  ta.value = buildConfigText();
+  setSource(startSource);
+  setStatus('');
+
+  ta.addEventListener('input', () => { clearTimeout(liveTimer); liveTimer = setTimeout(() => onChange(), 250); });
+  saveBtn.addEventListener('click', () => { clearTimeout(liveTimer); onChange({ saveImmediately: true }); });
+
+  passEl.addEventListener('change', () => { Store.setToken(passEl.value.trim()); onChange({ saveImmediately: true }); });
+
+  exportBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: ENTRIES }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'szs-world-countries.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  resetBtn.addEventListener('click', async () => {
+    if (!confirm('Reset to the published list? Your edits will be discarded.')) return;
+    ENTRIES = cloneEntries(DEFAULT_ENTRIES);
+    ta.value = buildConfigText();
+    refreshAll();
+    if (Store.mode === 'server') { await save(ENTRIES); }
+    else { Store.clearLocal(); setSource('published'); setStatus('Reset to the published list', 'ok'); }
+  });
+
+  return {
+    // Called once the server answers: its list replaces whatever was shown
+    attachServer(data) {
+      passWrap.hidden = false;
+      passEl.value = Store.getToken();
+      const fromServer = sanitizeEntries(data && data.entries);
+      if (fromServer) { ENTRIES = fromServer; ta.value = buildConfigText(); refreshAll(); }
+      else { ENTRIES = cloneEntries(DEFAULT_ENTRIES); ta.value = buildConfigText(); refreshAll(); }
+      setSource('server');
+    }
+  };
+}
+
+// =============================================
+// GENERATE YOUR OWN MAP
+// =============================================
+const genModal    = document.getElementById('gen-modal');
+const genBackdrop = document.getElementById('gen-backdrop');
+let genSelected = new Set();
+let genSearchQuery = '', genActiveAlpha = '';
+let genWorldData = null;
+let previewTimer = null;
+
+
+
+function openGenModal() {
+  let saved = ''; try { saved = localStorage.getItem(MAPNAME_KEY) || ''; } catch {}
+  document.getElementById('gen-name').value = saved || 'SZS';
+  updateTitlePreview();
+  // Pre-populate with all currently visited countries
+  genSelected = new Set([...VISITED]);
+  genModal.removeAttribute('aria-hidden');
+  genBackdrop.removeAttribute('aria-hidden');
+  genModal.classList.add('open');
+  genBackdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  genSearchQuery = '';
+  genActiveAlpha = '';
+  document.getElementById('gen-search').value = '';
+  renderGenAlphaBar();
+  renderGenList();
+  updateGenCount();
+  setTimeout(renderGenPreview, 250);
+}
+function closeGenModal() {
+  genModal.setAttribute('aria-hidden','true');
+  genBackdrop.setAttribute('aria-hidden','true');
+  genModal.classList.remove('open');
+  genBackdrop.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function renderGenAlphaBar() {
+  const bar = document.getElementById('gen-alpha-bar');
+  bar.innerHTML = '';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
+    const btn = document.createElement('button');
+    btn.className = 'alpha-btn' + (genActiveAlpha === letter ? ' active' : '');
+    btn.textContent = letter;
+    btn.addEventListener('click', () => {
+      genActiveAlpha = genActiveAlpha === letter ? '' : letter;
+      document.getElementById('gen-search').value = '';
+      genSearchQuery = '';
+      renderGenAlphaBar();
+      renderGenList();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+function renderGenList() {
+  const list = document.getElementById('gen-list');
+  const q = genSearchQuery.trim().toLowerCase();
+  const a = genActiveAlpha;
+  let countries = Object.entries(ALL_COUNTRIES).map(([code, meta]) => ({ code, ...meta }))
+    .sort((x, y) => x.name.localeCompare(y.name));
+  if (q) countries = countries.filter(c => c.name.toLowerCase().includes(q));
+  else if (a) countries = countries.filter(c => c.name.startsWith(a));
+  if (!countries.length) { list.innerHTML = `<div class="panel-empty">No countries found</div>`; return; }
+  list.innerHTML = countries.map(c => {
+    const sel = genSelected.has(c.code);
+    return `<label class="gen-row${sel?' selected':''}" data-code="${c.code}">
+      <span class="panel-row-flag">${c.flag}</span>
+      <span class="panel-row-name">${c.name}</span>
+      <span class="gen-check">${sel?'✓':''}</span>
+    </label>`;
+  }).join('');
+  list.querySelectorAll('.gen-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const code = row.dataset.code;
+      if (genSelected.has(code)) genSelected.delete(code); else genSelected.add(code);
+      renderGenList();
+      updateGenCount();
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderGenPreview, 120);
+    });
+  });
+}
+
+function updateGenCount() {
+  document.getElementById('gen-selected-count').textContent = genSelected.size;
+  const empty = genSelected.size === 0;                 // nothing ticked → nothing to download
+  document.getElementById('gen-download').disabled = empty;
+  document.getElementById('gen-download-pdf').disabled = empty;
+}
+
+// ---- Canvas render ----
+async function renderGenPreview() {
+  const canvas = document.getElementById('gen-canvas');
+  const wrap   = canvas.parentElement;
+  const W = wrap.offsetWidth || 500;
+  const H = Math.round(W * 0.5);
+  canvas.width  = W * 2;
+  canvas.height = H * 2;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  await _paintMap(ctx, W, H, genSelected);
+}
+
+async function _paintMap(ctx, W, H, selectedSet) {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const ocean    = isDark ? '#0f1e28' : '#c8dce8';
+  const visited  = isDark ? '#d4883a' : '#c47c28';
+  const unvisit  = isDark ? '#2c2a26' : '#d0cdc7';
+  const strokeC  = isDark ? '#14120e' : '#f5f3ef';
+
+  ctx.fillStyle = ocean;
+  ctx.fillRect(0, 0, W, H);
+
+  if (!genWorldData) genWorldData = await d3.json('countries-110m.json');
+  const countries = topojson.feature(genWorldData, genWorldData.objects.countries);
+  const proj   = d3.geoEqualEarth().fitSize([W, H], { type: 'Sphere' });
+  const pathFn = d3.geoPath().projection(proj).context(ctx);
+
+  countries.features.forEach(f => {
+    const iso3 = getISO3(f);
+    ctx.beginPath();
+    pathFn(f);
+    ctx.fillStyle = (iso3 && selectedSet.has(iso3)) ? (window.SZSExtra?.shade?.(iso3, visited, unvisit) || visited) : unvisit; // shaded by how many people, when chosen
+    ctx.fill();
+    ctx.strokeStyle = strokeC;
+    ctx.lineWidth = 0.35;
+    ctx.stroke();
+  });
+
+  // Countries too small to have an outline are drawn as dots
+  const dotR = Math.max(2.5, W / 260);
+  Object.entries(MICROSTATES).forEach(([iso3, pos]) => {
+    if (!selectedSet.has(iso3)) return;
+    const pt = proj([pos.lon, pos.lat]);
+    if (!pt) return;
+    ctx.beginPath();
+    ctx.arc(pt[0], pt[1], dotR, 0, Math.PI * 2);
+    ctx.fillStyle = visited;
+    ctx.fill();
+    ctx.strokeStyle = strokeC;
+    ctx.lineWidth = Math.max(0.8, dotR / 3);
+    ctx.stroke();
+  });
+  window.SZSExtra?.paint?.(ctx, proj, W, H, isDark); // city pins and the people count, from paste-map.js
+}
+
+// ---- Name on the map ----
+const MAPNAME_KEY = 'szs_world_mapname';
+function cleanName(raw) { return String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+function mapTitle() { const n = cleanName(document.getElementById('gen-name').value); return n ? `${n}'s Map` : 'My Map'; }
+function nameSlug() {
+  const s = cleanName(document.getElementById('gen-name').value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return s || 'my';
+}
+function updateTitlePreview() { document.getElementById('gen-title-preview').textContent = mapTitle(); }
+
+// ---- Export: one renderer, used by both PNG and PDF ----
+async function buildExportCanvas(W) {
+  const isDark  = document.documentElement.getAttribute('data-theme') === 'dark';
+  const bgColor = isDark ? '#14120e' : '#f5f3ef';
+  const textCol = isDark ? '#e4e1db' : '#1e1c17';
+  const mutedC  = isDark ? '#7a7870' : '#706d66';
+  const accentC = isDark ? '#d4883a' : '#c47c28';
+  const ruleC   = isDark ? '#2a2824' : '#dbd7d0';
+  const FONT    = '"Cabinet Grotesk", system-ui, sans-serif';
+
+  const pad     = 60;
+  const mapH    = Math.round(W * 0.5);
+  const headerH = Math.round(W * 0.085);            // room for "Name's Map"
+
+  // Alphabetical list of selected countries
+  const sortedNames = [...genSelected]
+    .map(c => ({ code: c, ...(ALL_COUNTRIES[c] || { name: c, flag: '🌍' }) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const colCount   = 4;
+  const rowCount   = Math.ceil(sortedNames.length / colCount);
+  const lineHeight = 36;
+  const listStart  = 99;                            // heading + accent rule, down to the first row
+  const footerH    = 78;                            // hairline + "courtesy of" line
+  const listH      = listStart + rowCount * lineHeight + footerH;
+  const totalH     = headerH + mapH + listH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = W;
+  canvas.height = totalH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, W, totalH);
+
+  // ---- Title: "<name>'s Map" ----
+  const title = mapTitle();
+  let tfs = Math.round(W * 0.032);
+  ctx.font = `700 ${tfs}px ${FONT}`;
+  while (ctx.measureText(title).width > W - pad * 2 && tfs > 12) { tfs -= 2; ctx.font = `700 ${tfs}px ${FONT}`; }
+  ctx.fillStyle = textCol;
+  ctx.textAlign = 'left';
+  ctx.fillText(title, pad, Math.round(headerH * 0.64));
+  ctx.strokeStyle = accentC;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, Math.round(headerH * 0.64) + 20); ctx.lineTo(pad + 60, Math.round(headerH * 0.64) + 20); ctx.stroke();
+
+  // ---- Map ----
+  ctx.save();
+  ctx.translate(0, headerH);
+  await _paintMap(ctx, W, mapH, genSelected);
+  const pct = Math.round((genSelected.size / 195) * 100);
+  ctx.font = `700 ${Math.round(W * 0.022)}px ${FONT}`;
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.38)';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${genSelected.size} countries`, 20, mapH - 18);
+  ctx.restore();
+
+  // ---- List ----
+  const top = headerH + mapH;
+  ctx.strokeStyle = ruleC;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(W, top); ctx.stroke();
+
+  let cy = top + 42;
+  ctx.font = `700 ${Math.round(W * 0.018)}px ${FONT}`;
+  ctx.fillStyle = textCol;
+  ctx.textAlign = 'left';
+  ctx.fillText(`Countries Visited — ${genSelected.size} of 195 countries (~${pct}%)`, pad, cy);
+  cy += 33;
+  ctx.strokeStyle = accentC;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, cy); ctx.lineTo(pad + 60, cy); ctx.stroke();
+  cy += 24;
+
+  const colW = Math.floor((W - pad * 2) / colCount);
+  const fs   = Math.round(W * 0.013);
+  ctx.font   = `500 ${fs}px ${FONT}`;
+  const flagW = Math.max(ctx.measureText('🇸🇬').width, fs * 1.1);   // measured, so flags never touch the names
+  sortedNames.forEach((c, i) => {
+    const x = pad + (i % colCount) * colW;
+    const y = cy + Math.floor(i / colCount) * lineHeight;
+    ctx.font = `700 ${fs}px ${FONT}`;
+    ctx.fillStyle = accentC;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(i + 1).padStart(2, ' '), x + 28, y);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = mutedC;
+    ctx.fillText(c.flag, x + 42, y);
+    ctx.fillStyle = textCol;
+    ctx.font = `500 ${fs}px ${FONT}`;
+    ctx.fillText(c.name, x + 42 + flagW + fs * 0.4, y);
+  });
+
+  // ---- Footer: quiet credit under the list ----
+  const listEnd = cy + rowCount * lineHeight;
+  ctx.strokeStyle = ruleC;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, listEnd + 6); ctx.lineTo(W - pad, listEnd + 6); ctx.stroke();
+  ctx.font = `400 ${Math.round(W * 0.0115)}px ${FONT}`;
+  ctx.fillStyle = mutedC;
+  ctx.globalAlpha = 0.85;
+  ctx.textAlign = 'center';
+  ctx.fillText("Courtesy of SZS's World", W / 2, listEnd + 44);
+  ctx.globalAlpha = 1;
+
+  return { canvas, bgColor };
+}
+
+function triggerDownload(href, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = href;
+  link.click();
+}
+
+async function downloadPNG() {
+  const { canvas } = await buildExportCanvas(1800);
+  const png = canvas.toDataURL('image/png'); // the map's details go inside the picture, so it can be opened again to edit
+  triggerDownload(window.SZSExtra?.stamp ? window.SZSExtra.stamp(png) : png, `${nameSlug()}-map-${genSelected.size}-countries.png`);
+}
+
+// Wrap a JPEG in a one-page PDF (A4, landscape or portrait to suit the picture). No library needed.
+function jpegToPdf(jpeg, iw, ih, bgHex, title) {
+  const A4 = [595.28, 841.89];
+  const land = iw >= ih;
+  const PW = land ? A4[1] : A4[0], PH = land ? A4[0] : A4[1];
+  const margin = 20;
+  const s = Math.min((PW - 2 * margin) / iw, (PH - 2 * margin) / ih);
+  const w = iw * s, h = ih * s, x = (PW - w) / 2, y = (PH - h) / 2;
+  const f = n => n.toFixed(2);
+  const [r, g, b] = [1, 3, 5].map(i => (parseInt(bgHex.slice(i, i + 2), 16) / 255).toFixed(3));
+  const enc = new TextEncoder();
+  const parts = [], offsets = {};
+  let len = 0;
+  const push = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, dict, stream) => {
+    offsets[n] = len;
+    push(`${n} 0 obj\n${dict}\n`);
+    if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); }
+    push('endobj\n');
+  };
+  let titleHex = 'FEFF';                                   // PDF text strings: UTF-16, so accents and non-Latin names are safe
+  for (let i = 0; i < title.length; i++) titleHex += title.charCodeAt(i).toString(16).padStart(4, '0');
+  const page = enc.encode(`${r} ${g} ${b} rg 0 0 ${f(PW)} ${f(PH)} re f q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(y)} cm /Im0 Do Q`);
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(PW)} ${f(PH)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>`, jpeg);
+  obj(5, `<< /Length ${page.length} >>`, page);
+  obj(6, `<< /Title <${titleHex}> /Producer (SZS's World) >>`);
+  const xref = len;
+  push('xref\n0 7\n0000000000 65535 f \n');
+  for (let n = 1; n <= 6; n++) push(String(offsets[n]).padStart(10, '0') + ' 00000 n \n');
+  push(`trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(len);
+  let at = 0;
+  for (const u of parts) { out.set(u, at); at += u.length; }
+  return new Blob([out], { type: 'application/pdf' });
+}
+
+async function downloadPDF() {
+  const btn = document.getElementById('gen-download-pdf');
+  btn.disabled = true;
+  try {
+    const { canvas, bgColor } = await buildExportCanvas(2700);            // larger canvas so print stays crisp
+    const jpeg = new Uint8Array(await (await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.92))).arrayBuffer());
+    const n = genSelected.size;
+    const pdf = jpegToPdf(jpeg, canvas.width, canvas.height, bgColor, `${mapTitle()} - ${n} countries`);
+    const url = URL.createObjectURL(pdf);
+    triggerDownload(url, `${nameSlug()}-map-${n}-countries.pdf`);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } finally { updateGenCount(); }
+}
+
+
+
+// Events
+document.getElementById('btn-generate').addEventListener('click', openGenModal);
+document.getElementById('btn-generate-mobile').addEventListener('click', openGenModal);
+document.getElementById('gen-close').addEventListener('click', closeGenModal);
+document.getElementById('gen-backdrop').addEventListener('click', closeGenModal);
+document.getElementById('gen-search').addEventListener('input', e => {
+  genSearchQuery = e.target.value;
+  genActiveAlpha = '';
+  renderGenAlphaBar();
+  renderGenList();
+});
+document.getElementById('gen-clear-all').addEventListener('click', () => {
+  genSelected.clear();
+  renderGenList();
+  updateGenCount();
+  renderGenPreview();
+});
+const nameInput = document.getElementById('gen-name');
+nameInput.addEventListener('input', () => {
+  updateTitlePreview();
+  try { localStorage.setItem(MAPNAME_KEY, cleanName(nameInput.value)); } catch {}
+});
+nameInput.addEventListener('focus', () => nameInput.select());           // one click, then type to replace "SZS"
+document.getElementById('gen-reset').addEventListener('click', () => {
+  genSelected = new Set([...VISITED]);                 // back to the countries on my map
+  renderGenList();
+  updateGenCount();
+  renderGenPreview();
+});
+document.getElementById('gen-download').addEventListener('click', downloadPNG);
+document.getElementById('gen-download-pdf').addEventListener('click', downloadPDF);
+
+// =============================================
+// INIT
+// =============================================
+document.getElementById('year').textContent = new Date().getFullYear();
+// "All names" toggle: restore the saved choice, then listen for clicks
+document.getElementById('names-toggle').setAttribute('aria-pressed', String(NAMES_ON));
+document.getElementById('map-wrap').classList.toggle('names-on', NAMES_ON);
+document.getElementById('names-toggle').addEventListener('click', () => setNamesMode(!NAMES_ON));
+
+// Show your last saved edits straight away (if any), then check whether a server list exists
+const localEdits = Store.readLocal();
+if (localEdits) { ENTRIES = localEdits; rebuildSets(); }
+buildRegionGrid();
+const editor = initConfigEditor(localEdits ? 'browser' : 'published');
+updateStats();
+initMap();
+Store.detect().then(data => { if (data) editor.attachServer(data); });
+
+setTimeout(() => {
+  const fill = document.getElementById('progress-fill');
+  if (fill) fill.style.width = Math.round((VISITED.size / 195) * 100) + '%';
+}, 900);
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    document.getElementById('map-container').innerHTML = '';
+    svg = null;
+    initMap();
+  }, 350);
+});
+
+  </script>
+<script src="places.js"></script>
+<script src="paste-map.js"></script>
+</body>
+</html>
