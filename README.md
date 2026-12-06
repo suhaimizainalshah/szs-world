@@ -43,4 +43,4 @@ Open `index.html` through any static host (GitHub Pages, Netlify), or run `node 
 No accounts, analytics or cookies. Edits and map names are kept in your browser unless the optional server is running. Pasted text is read on your device and never sent anywhere.
 
 ## Licence
-All rights reserved, until a licence is added. Third-party code and data keep their own licences: see `THIRD_PARTY_NOTICES.md`.
+This project is licensed under the MIT licence — see `LICENSE`. Third-party code and data keep their own licences: see `THIRD_PARTY_NOTICES.md`.
